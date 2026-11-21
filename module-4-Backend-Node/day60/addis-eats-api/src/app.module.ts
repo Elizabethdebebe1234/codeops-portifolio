@@ -1,0 +1,109 @@
+
+import {
+  Module,
+  NestModule,
+  MiddlewareConsumer,
+} from "@nestjs/common";
+import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { ConfigModule } from "@nestjs/config";
+import { LoggerModule } from "nestjs-pino";
+import { randomUUID } from "crypto";
+
+import { createObserveModule } from "@nestjs/observe";
+
+import { AppController } from "./app.controller";
+import { AppService } from "./app.service";
+import { OrdersModule } from "./orders/orders.module";
+import { RestaurantsModule } from "./restaurants/restaurants.module";
+
+import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
+import { RolesGuard } from "./common/guards/roles.guard";
+import { LoggingInterceptor } from "./common/interceptors/logging.interceptor";
+import { TimeoutInterceptor } from "./common/interceptors/timeout.interceptor";
+
+export const { ObserveModule, ObserveInstrument } = createObserveModule();
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
+
+    
+LoggerModule.forRoot({
+  pinoHttp: {
+    // 1. Choose the logging level from environment variables
+    level: process.env.LOG_LEVEL ?? "info",
+
+    // 2. Use the incoming request ID or generate one
+    genReqId: (req) => {
+      const incomingId = req.headers["x-request-id"];
+
+      return typeof incomingId === "string" && incomingId.trim()
+        ? incomingId.trim()
+        : randomUUID();
+    },
+
+    // 3. Hide sensitive information
+    redact: {
+      paths: [
+        "req.headers.authorization",
+        "req.headers['x-api-key']",
+        "req.body.phone",
+        "phone",
+        "*.phone",
+        "*.*.phone",
+        "*.*.*.phone",
+      ],
+      censor: "[REDACTED]",
+    },
+
+    // 4. Pretty output ONLY in development
+    transport:
+      process.env.NODE_ENV === "development"
+        ? {
+            target: "pino-pretty",
+            options: {
+              colorize: true,
+              singleLine: true,
+            },
+          }
+        : undefined,
+  },
+}),
+
+
+    ObserveModule.forRoot({
+      appKey: process.env.OBSERVE_APP_KEY ?? "YOUR_APP_KEY",
+      appSecret: process.env.OBSERVE_APP_SECRET ?? "YOUR_APP_SECRET",
+      serviceId: "addis-eats-api",
+    }),
+
+    OrdersModule,
+    RestaurantsModule,
+  ],
+
+  controllers: [AppController],
+
+  providers: [
+    AppService,
+
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: LoggingInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TimeoutInterceptor,
+    },
+  ],
+})
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestIdMiddleware).forRoutes("{*path}");
+  }
+}
