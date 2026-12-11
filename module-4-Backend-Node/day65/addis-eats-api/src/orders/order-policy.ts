@@ -13,8 +13,7 @@ export interface AuthUser {
 @Injectable()
 export class OrderPolicy {
   can(user: AuthUser, action: OrderAction, order: Order): boolean {
-    // Staff can perform every action.
-    if (user.roles.includes("staff")) return true;
+    if (user.roles?.includes("staff")) return true;
 
     switch (action) {
       case "read":

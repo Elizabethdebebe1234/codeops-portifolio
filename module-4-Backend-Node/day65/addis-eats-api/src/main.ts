@@ -1,29 +1,41 @@
 
 import { NestFactory } from "@nestjs/core";
-import { ValidationPipe, VersioningType } from "@nestjs/common";
+import {
+  ValidationPipe,
+  VersioningType,
+} from "@nestjs/common";
 import { Logger } from "nestjs-pino";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import {
+  DocumentBuilder,
+  SwaggerModule,
+} from "@nestjs/swagger";
 import { writeFileSync } from "fs";
 import helmet from "helmet";
 import { json, urlencoded } from "express";
+import { join } from "path";
+import { NestExpressApplication } from "@nestjs/platform-express";
 
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, {
-    bufferLogs: true,
-    bodyParser: false,
-  });
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule,
+    {
+      bufferLogs: true,
+      bodyParser: false,
+    },
+  );
 
   app.useLogger(app.get(Logger));
 
-  // Limit incoming request body size to 1 MB.
   app.use(json({ limit: "1mb" }));
   app.use(urlencoded({ extended: true, limit: "1mb" }));
 
-  // Security headers.
   app.use(helmet());
+
+  // Serve files from the public folder.
+  app.useStaticAssets(join(process.cwd(), "public"));
 
   app.setGlobalPrefix("api");
 
@@ -47,7 +59,6 @@ async function bootstrap(): Promise<void> {
 
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  // Only allow origins explicitly listed in CORS_ORIGINS.
   const allowedOrigins = (process.env.CORS_ORIGINS ?? "")
     .split(",")
     .map((origin) => origin.trim())
@@ -57,14 +68,19 @@ async function bootstrap(): Promise<void> {
     origin: allowedOrigins,
     credentials: true,
     methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "x-api-key", "x-request-id"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "x-api-key",
+      "x-request-id",
+    ],
     maxAge: 86400,
   });
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle("Addis Eats API")
     .setDescription(
-      "API for browsing restaurants and dishes, creating food orders, tracking order status, and managing restaurant operations. Prices are represented in whole santim (100 santim = 1 ETB)."
+      "API for browsing restaurants and dishes, creating food orders, tracking order status, and managing restaurant operations. Prices are represented in whole santim (100 santim = 1 ETB).",
     )
     .setVersion("1.0")
     .addTag("Orders", "Create and manage customer orders")
@@ -84,7 +100,10 @@ async function bootstrap(): Promise<void> {
   const document = SwaggerModule.createDocument(app, swaggerConfig);
 
   if (process.env.EXPORT_OPENAPI === "1") {
-    writeFileSync("openapi.json", JSON.stringify(document, null, 2));
+    writeFileSync(
+      "openapi.json",
+      JSON.stringify(document, null, 2),
+    );
     console.log("OpenAPI document exported to openapi.json");
     await app.close();
     return;

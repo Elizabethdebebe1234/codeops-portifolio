@@ -1,5 +1,7 @@
 
 import { Module } from "@nestjs/common";
+import { EventEmitterModule } from "@nestjs/event-emitter";
+
 import { OrdersController } from "./orders.controller";
 import { RestaurantOrdersController } from "../restaurants/restaurant-orders.controller";
 import { OrderService } from "./orders.service";
@@ -12,9 +14,11 @@ import { UsersModule } from "../users/users.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { OrderPolicy } from "./order-policy";
 import { OrderPolicyGuard } from "./order-policy.guard";
+import { OrdersGateway } from "./orders.gateway";
 
 @Module({
   imports: [
+    EventEmitterModule.forRoot(),
     RestaurantsModule,
     DishesModule,
     UsersModule,
@@ -28,6 +32,7 @@ import { OrderPolicyGuard } from "./order-policy.guard";
     OrderService,
     OrderPolicy,
     OrderPolicyGuard,
+    OrdersGateway,
     {
       provide: ORDER_REPOSITORY,
       useFactory: () => new InMemoryOrderRepository(seedOrders),

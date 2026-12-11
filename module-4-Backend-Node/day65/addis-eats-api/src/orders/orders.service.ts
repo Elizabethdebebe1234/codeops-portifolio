@@ -29,6 +29,7 @@ import { PinoLogger } from "nestjs-pino";
 
 import { NotificationsService } from "../notifications/notifications.service";
 import { UsersService } from "../users/users.service";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 
 // Allowed order status changes
 const ALLOWED: Record<OrderStatus, readonly OrderStatus[]> = {
@@ -50,6 +51,7 @@ export class OrderService {
     private readonly logger: PinoLogger,
     private readonly usersService: UsersService,
     private readonly notificationsService: NotificationsService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   find(id: number): Order {
@@ -152,6 +154,7 @@ export class OrderService {
     };
   }
 
+  // Update order status and publish a real-time event
   updateStatus(id: number, status: OrderStatus): Order {
     const order = this.find(id);
 
@@ -159,10 +162,18 @@ export class OrderService {
       throw new InvalidTransitionError(order.status, status);
     }
 
-    return this.repository.save({
+    const updatedOrder = this.repository.save({
       ...order,
       status,
     });
+
+    // Notify WebSocket gateway and other event listeners
+    this.eventEmitter.emit(
+      "order.status.changed",
+      updatedOrder,
+    );
+
+    return updatedOrder;
   }
 
   remove(id: number): void {
