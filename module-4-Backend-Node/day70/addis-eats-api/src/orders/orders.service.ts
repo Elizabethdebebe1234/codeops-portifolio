@@ -27,10 +27,8 @@ import { RestaurantsService } from "../restaurants/restaurants.service";
 import { DishesService } from "../dishes/dishes.service";
 import { PinoLogger } from "nestjs-pino";
 
-import { NotificationsService } from "../notifications/notifications.service";
 import { UsersService } from "../users/users.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import { NotificationsQueueService } from '../notifications/notifications-queue.service';
 
 // Allowed order status changes
 const ALLOWED: Record<OrderStatus, readonly OrderStatus[]> = {
@@ -51,9 +49,9 @@ export class OrderService {
     private readonly dishesService: DishesService,
     private readonly logger: PinoLogger,
     private readonly usersService: UsersService,
-    private readonly notificationsService: NotificationsService,
+
     private readonly eventEmitter: EventEmitter2,
-    private readonly notificationsQueue: NotificationsQueueService,
+
   ) {}
 
   find(id: number): Order {
@@ -269,30 +267,11 @@ export class OrderService {
       "New order created successfully",
     );
 
-    // Send email in the background.
-    // Email failure must never fail order creation.
-    void this.usersService
-      .findById(customerId)
-      .then((user) => {
-        if (!user) {
-          this.logger.warn(
-            { orderId: savedOrder.id, customerId },
-            "Customer not found; confirmation email skipped",
-          );
-          return;
-        }
+    
 
-        return this.notificationsService.sendOrderConfirmation({
-          ...savedOrder,
-          customerEmail: user.email,
-        });
-      })
-      .catch((error) => {
-        this.logger.error(
-          { orderId: savedOrder.id, error },
-          "Order confirmation email failed",
-        );
-      });
+    
+      // TODO(Day 70): Re-enable background order confirmation
+// after BullMQ and Redis are configured and verified.
 
     return savedOrder;
   }

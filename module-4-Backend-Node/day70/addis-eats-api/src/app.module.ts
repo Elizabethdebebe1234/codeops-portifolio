@@ -11,9 +11,7 @@ import { LoggerModule } from "nestjs-pino";
 import { randomUUID } from "crypto";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { createObserveModule } from "@nestjs/observe";
-
 import { ScheduleModule } from "@nestjs/schedule";
-
 
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
@@ -28,16 +26,18 @@ import { AuthModule } from "./auth/auth.module";
 import { JwtAuthGuard } from "./auth/jwt-auth.guard";
 import { StorageModule } from "./storage/storage.module";
 import { UploadsModule } from "./uploads/uploads.module";
-
+import { envValidationSchema } from "./config/env.validation";
 import { AiModule } from "./common/ai/ai.module";
 import { SupportModule } from "./support/support.module";
-
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: envValidationSchema,
+    }),
 
     ScheduleModule.forRoot(),
 
@@ -90,16 +90,17 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AiModule,
     UploadsModule,
     SupportModule,
-    
   ],
 
   controllers: [AppController],
 
   providers: [
     AppService,
+
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: TimeoutInterceptor },
   ],

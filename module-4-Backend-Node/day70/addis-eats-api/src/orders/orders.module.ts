@@ -11,7 +11,7 @@ import { seedOrders } from "../seed-orders";
 import { RestaurantsModule } from "../restaurants/restaurants.module";
 import { DishesModule } from "../dishes/dishes.module";
 import { UsersModule } from "../users/users.module";
-import { NotificationsModule } from "../notifications/notifications.module";
+
 import { OrderPolicy } from "./order-policy";
 import { OrderPolicyGuard } from "./order-policy.guard";
 import { OrdersGateway } from "./orders.gateway";
@@ -24,7 +24,7 @@ import { AuthModule } from "../auth/auth.module";
     AuthModule,
     DishesModule,
     UsersModule,
-    NotificationsModule,
+   
   ],
   controllers: [
     OrdersController,

@@ -124,3 +124,113 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+
+
+---
+
+# Day 70 — Capstone Integration
+
+## Addis Eats API
+
+Day 70 integrates the backend features developed throughout Module 04 into a single NestJS application.
+
+### Technology Stack
+
+- Node.js
+- NestJS
+- TypeScript
+- JWT authentication
+- class-validator
+- Joi configuration validation
+- BullMQ and Redis integration source
+- Socket.IO
+- OpenAI integration source
+- Swagger
+- Pino logging
+- Sharp image processing
+
+### Main Features
+
+- User registration and login.
+- JWT authentication.
+- Role-based authorization.
+- Restaurant listing and management.
+- Dish listing and management.
+- Customer order creation and tracking.
+- Order status management.
+- Restaurant and dish image uploads.
+- AI support message classification.
+- Request validation and exception handling.
+- API documentation through Swagger.
+- Structured logging and request identification.
+
+### API Base URL
+
+```text
+http://localhost:3000/api/v1
+```
+
+### Swagger Documentation
+
+During local development:
+
+```text
+http://localhost:3000/docs
+```
+
+### Environment Configuration
+
+Create a `.env` file using `.env.example` as a reference.
+
+Required configuration includes:
+
+```env
+NODE_ENV=development
+PORT=3000
+
+JWT_ACCESS_SECRET=your_access_secret
+JWT_REFRESH_SECRET=your_refresh_secret
+
+REDIS_URL=redis://localhost:6379
+
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+
+UPLOAD_DIR=./uploads
+LOG_LEVEL=info
+```
+
+Use secure random JWT secrets of at least 32 characters. Never commit real secrets to Git.
+
+### Installation
+
+```bash
+npm install
+```
+
+### Development
+
+```bash
+npm run start:dev
+```
+
+### Production Build
+
+```bash
+npm run build
+```
+
+### Integration Documentation
+
+- `AUDIT.md` — integration audit and verification results.
+- `GAPS.md` — outstanding integrations and technical debt.
+- `MODULE_GRAPH.md` — application module structure and flows.
+
+### Current Integration Status
+
+The core API has successfully built and started locally. Restaurant listing, dish listing, customer authentication, and authenticated order listing have been verified.
+
+Redis/BullMQ background processing and order confirmation notifications remain outstanding until Redis is configured and tested.
+
+See `GAPS.md` for the full list of remaining integration work.
