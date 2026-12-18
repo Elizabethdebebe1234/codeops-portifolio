@@ -1,0 +1,67 @@
+
+import {
+  Processor,
+  WorkerHost,
+  OnWorkerEvent,
+} from '@nestjs/bullmq';
+import { Job } from 'bullmq';
+import { Logger } from '@nestjs/common';
+import { NotificationsService } from './notifications.service';
+
+@Processor('notifications')
+export class NotificationsProcessor extends WorkerHost {
+  private readonly logger = new Logger(NotificationsProcessor.name);
+
+  constructor(
+    private readonly notificationsService: NotificationsService,
+  ) {
+    super();
+  }
+
+  async process(job: Job): Promise<any> {
+    switch (job.name) {
+      case 'order-confirmed': {
+        this.logger.log(`Processing order confirmation: ${job.id}`);
+
+        // TODO: Connect your existing order confirmation email logic.
+        // Example: await this.notificationsService.sendOrderConfirmation(...);
+
+        break;
+      }
+
+      case 'ai-triage-support-message': {
+        this.logger.log(`Processing AI triage job: ${job.id}`);
+
+        // TODO: Connect your existing AI triage logic.
+
+        break;
+      }
+
+      case 'sweep-orphans': {
+        this.logger.log('Starting orphan file cleanup');
+
+        // TODO: Connect your Day 64 orphan-cleanup service here.
+
+        this.logger.log('Orphan cleanup completed');
+        break;
+      }
+
+      default:
+        throw new Error(`Unknown job: ${job.name}`);
+    }
+  }
+
+  @OnWorkerEvent('completed')
+  onCompleted(job: Job) {
+    this.logger.log(
+      `Completed: ${job.name}, ID: ${job.id}, attempts: ${job.attemptsMade}`,
+    );
+  }
+
+  @OnWorkerEvent('failed')
+  onFailed(job: Job, error: Error) {
+    this.logger.error(
+      `Failed: ${job?.name}, ID: ${job?.id}, error: ${error.message}`,
+    );
+  }
+}
